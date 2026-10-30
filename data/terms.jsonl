@@ -1,0 +1,40 @@
+{"slug":"organic-shape","term":"Organic shape","principle":"Unity","definition":"Irregular, curving shapes, like those found in nature, that give a piece a shared shape language.","everydayPhrasing":"Soft, natural shapes."}
+{"slug":"vantage-point","term":"Vantage point","principle":"Scale","definition":"Where the viewer seems to stand, which makes a subject loom, shrink or flatten.","everydayPhrasing":"I’m looking up at it."}
+{"slug":"saturation","term":"Saturation","principle":"Contrast","definition":"How vivid or muted a color is, from full strength to gray.","everydayPhrasing":"The color feels faded."}
+{"slug":"color-temperature","term":"Color temperature","principle":"Contrast","definition":"Whether colors feel warm (reds, oranges) or cool (blues, greens).","everydayPhrasing":"It feels warm."}
+{"slug":"proximity","term":"Proximity","principle":"Unity","definition":"Elements placed close together read as a group.","everydayPhrasing":"These belong together."}
+{"slug":"repetition","term":"Repetition","principle":"Rhythm","definition":"The same element used again and again.","everydayPhrasing":"The same thing over and over."}
+{"slug":"pattern","term":"Pattern","principle":"Rhythm","definition":"Repetition arranged in a predictable order.","everydayPhrasing":"It makes a pattern."}
+{"slug":"interval","term":"Interval","principle":"Rhythm","definition":"The spacing between repeated elements.","everydayPhrasing":"The gaps between them."}
+{"slug":"progression","term":"Progression","principle":"Rhythm","definition":"Repeats that grow, shrink or shift step by step.","everydayPhrasing":"It gets bigger as it goes."}
+{"slug":"pattern-break","term":"Pattern break","principle":"Rhythm","definition":"One element that breaks an otherwise steady repeat.","everydayPhrasing":"One thing out of place."}
+{"slug":"light","term":"Light","principle":"Contrast","definition":"Where light falls and how bright the scene is.","everydayPhrasing":"Where the light hits."}
+{"slug":"shadows","term":"Shadows","principle":"Contrast","definition":"Dark shapes cast where light is blocked.","everydayPhrasing":"The dark shapes."}
+{"slug":"complementary","term":"Complementary","principle":"Contrast","definition":"Colors opposite each other on the color wheel, which intensify each other.","everydayPhrasing":"Colors that pop against each other."}
+{"slug":"value","term":"Value","principle":"Contrast","definition":"The range from light to dark in an image.","everydayPhrasing":"How light or dark it is."}
+{"slug":"material","term":"Material","principle":"Contrast","definition":"The surface and substance of things, such as concrete, glass or paper.","everydayPhrasing":"What it's made of."}
+{"slug":"typography","term":"Typography","principle":"Hierarchy","definition":"The style and arrangement of lettering.","everydayPhrasing":"The lettering."}
+{"slug":"depth","term":"Depth","principle":"Space","definition":"The sense of distance into the image.","everydayPhrasing":"How far back it goes."}
+{"slug":"figure-ground","term":"Figure-ground","principle":"Space","definition":"How a subject separates from its background.","everydayPhrasing":"What pops out from what's behind."}
+{"slug":"focal-point","term":"Focal point","principle":"Emphasis","definition":"The spot where the eye lands first and keeps returning to.","everydayPhrasing":"Where my eye lands."}
+{"slug":"isolation","term":"Isolation","principle":"Emphasis","definition":"An element set apart by space, so it stands out.","everydayPhrasing":"It's off on its own."}
+{"slug":"leading-lines","term":"Leading lines","principle":"Emphasis","definition":"Lines that steer the eye toward a point.","everydayPhrasing":"The lines point me there."}
+{"slug":"accent-color","term":"Accent color","principle":"Emphasis","definition":"A single color used sparingly to draw attention.","everydayPhrasing":"One pop of color."}
+{"slug":"symmetry","term":"Symmetry","principle":"Balance","definition":"Both halves mirror each other around a center line.","everydayPhrasing":"Both sides match."}
+{"slug":"asymmetry","term":"Asymmetry","principle":"Balance","definition":"Unequal sides that still feel balanced through visual weight.","everydayPhrasing":"Uneven, but it still works."}
+{"slug":"visual-weight","term":"Visual weight","principle":"Balance","definition":"How strongly an element pulls the eye, from its size, darkness or color.","everydayPhrasing":"This side feels heavier."}
+{"slug":"tension","term":"Tension","principle":"Balance","definition":"A deliberate near-imbalance that keeps the eye alert.","everydayPhrasing":"Something feels pulled, compressed, or unsettled."}
+{"slug":"radial-balance","term":"Radial balance","principle":"Balance","definition":"Elements arranged around a central point.","everydayPhrasing":"Everything spreads from the middle."}
+{"slug":"type-scale","term":"Type scale","principle":"Hierarchy","definition":"A set of type sizes that signals what matters most.","everydayPhrasing":"Big headline, small text."}
+{"slug":"weight","term":"Type weight","principle":"Hierarchy","definition":"How thick or thin letterforms and shapes are.","everydayPhrasing":"Bold versus thin."}
+{"slug":"reading-order","term":"Reading order","principle":"Hierarchy","definition":"The path the eye takes through the content.","everydayPhrasing":"The order I read it in."}
+{"slug":"proportion","term":"Proportion","principle":"Scale","definition":"How the sizes of parts relate to each other and to the whole.","everydayPhrasing":"How the parts size up."}
+{"slug":"scale-contrast","term":"Scale contrast","principle":"Scale","definition":"A very large element placed next to a very small one.","everydayPhrasing":"Tiny next to huge."}
+{"slug":"cropping","term":"Cropping","principle":"Scale","definition":"Cutting the frame so a subject feels bigger or closer.","everydayPhrasing":"It's cut off at the edges."}
+{"slug":"negative-space","term":"Negative space","principle":"Space","definition":"The empty area around and between subjects.","everydayPhrasing":"The empty part."}
+{"slug":"layering","term":"Layering","principle":"Space","definition":"Elements overlapping to create a front and a back.","everydayPhrasing":"Things in front of other things."}
+{"slug":"framing","term":"Framing","principle":"Space","definition":"Something in the scene used as a frame around the subject.","everydayPhrasing":"A frame inside the picture."}
+{"slug":"geometric","term":"Geometric","principle":"Unity","definition":"Clean, mathematical shapes that give a piece a shared shape language.","everydayPhrasing":"Clean shapes, straight edges."}
+{"slug":"structure","term":"Structure","principle":"Unity","definition":"The underlying framework that holds the composition together.","everydayPhrasing":"The bones of it."}
+{"slug":"grid","term":"Grid","principle":"Unity","definition":"An underlying structure of rows and columns that organizes the parts.","everydayPhrasing":"It all lines up."}
+{"slug":"alignment","term":"Alignment","principle":"Unity","definition":"Edges or centers that line up with each other.","everydayPhrasing":"The edges line up."}
