@@ -9,6 +9,7 @@ import {
 import { internal } from "./_generated/api";
 import { getServiceToken } from "convex/server";
 import { v } from "convex/values";
+import { replyInstructions, type Instructions } from "./prompts";
 import { REPLY_FIXTURES, mixedKey, nextDemoKey, type Confidence } from "./replyFixtures";
 
 const confidenceValidator = v.union(v.literal("confident"), v.literal("less_certain"));
@@ -178,40 +179,31 @@ export type PartialReply = { text: string; citedTermSlugs: string[]; confidence:
 // How often the part written so far is saved while a reply streams in.
 const SAVE_PARTIAL_EVERY_MS = 150;
 
-const SYSTEM_PROMPT = `You are Discern, a friendly guide who helps people practice noticing design in images.
-The user has looked at one image and written what they notice. Reply to them directly.
-
-How to reply:
-- One paragraph of 2 to 4 short sentences, never more than 60 words, plain language.
-- Plain text only: no markdown, asterisks, headings or lists.
-- Start from something specific they noticed and say why it is a good observation.
-- Add one or two design ideas that build on it. If a list of design terms for this image is given, use one or two of those terms by their exact name and explain each in everyday words, using the definition and the viewer phrasing given. Otherwise pick a general idea such as contrast, repetition, alignment or scale.
-- End by inviting them to look again at one particular part of the image.
-- Be encouraging. Never grade, scold or say they are wrong.
-
-Start your reply with a line that says only ${CONFIDENT_TAG} or ${LESS_CERTAIN_TAG}:
-- ${CONFIDENT_TAG} when the design idea is clearly visible in the image and clearly matches what they wrote.
-- ${LESS_CERTAIN_TAG} when you are reading into the image, the detail is hard to see, or the match is a stretch. Then word the reply tentatively.
-
-If what they wrote is not a sincere attempt to describe the image (off-topic, a request for something else, or harmful), reply with exactly ${REFUSED} and nothing else.`;
-
 // Calls the Convex AI Gateway and reads the reply as it is written, handing the
 // part so far to onPartial. Must run inside an action (an HTTP action counts).
 export async function askGateway(
   piece: Piece,
   observation: string,
   terms: Term[],
+  instructions: Instructions,
   onPartial?: (partial: PartialReply) => Promise<void>,
 ): Promise<AiResult> {
   const termList = terms.length
-    ? terms.map((t) => `- ${t.term}: ${t.definition} (a viewer might say: "${t.everydayPhrasing}")`).join("\n")
+    ? terms
+        .map((t) =>
+          `- SAY: "${t.everydayPhrasing.trim()}" MEAN: ${t.definition.trim()} TERM: ${t.term}`,
+        )
+        .join("\n")
     : "(none for this image)";
   const pieceText =
     `Image title: ${piece.title || "Untitled"}\n` +
     `Image description: ${piece.altText || "(none)"}\n` +
     `Design terms shown in this image:\n${termList}\n\n` +
+    (instructions.imageNotes
+      ? `Notes on this image, from its curator. They answered someone else, who noticed other things. Use them only as facts about what is in the image. This user's own focus comes first, and do not repeat the notes' sentences:\n${instructions.imageNotes}\n\n`
+      : "") +
     `What the user noticed: ${observation}\n\n` +
-    `Reply in 3 short sentences, 50 words at most in total. Use one design term, or two at most.`;
+    instructions.reminder;
 
   const content: Array<
     | { type: "text"; text: string }
@@ -239,7 +231,7 @@ export async function askGateway(
           max_tokens: 300,
           stream: true,
           messages: [
-            { role: "system", content: SYSTEM_PROMPT },
+            { role: "system", content: instructions.system },
             { role: "user", content },
           ],
         }),
@@ -318,6 +310,12 @@ const replyStatusValidator = v.union(
   v.literal("error"),
 );
 
+const instructionsValidator = v.object({
+  system: v.string(),
+  reminder: v.string(),
+  imageNotes: v.optional(v.string()),
+});
+
 // Everything generateReply needs, read in one transaction.
 export const replyContext = internalQuery({
   args: { aiReplyId: v.id("aiReplies") },
@@ -325,6 +323,7 @@ export const replyContext = internalQuery({
     v.null(),
     v.object({
       text: v.string(),
+      instructions: instructionsValidator,
       piece: v.object({
         slug: v.string(),
         title: v.string(),
@@ -360,6 +359,10 @@ export const replyContext = internalQuery({
     }
     return {
       text: response.text,
+      instructions: replyInstructions(
+        piece ?? { slug: reply.pieceSlug, termSlugs: [] },
+        await ctx.db.query("pieces").take(100),
+      ),
       piece: {
         slug: reply.pieceSlug,
         title: piece?.title ?? "",
@@ -397,6 +400,7 @@ export const generateReply = internalAction({
   handler: async (ctx, { aiReplyId, altText }) => {
     const context: {
       text: string;
+      instructions: Instructions;
       piece: { slug: string; title: string; imageUrl: string; sampleReply?: string };
       terms: Term[];
     } | null = await ctx.runQuery(internal.observations.replyContext, { aiReplyId });
@@ -431,6 +435,7 @@ export const generateReply = internalAction({
         { ...context.piece, altText: altText ?? "" },
         context.text,
         context.terms,
+        context.instructions,
         async (partial) => {
           await ctx.runMutation(internal.observations.savePartialReply, { aiReplyId, ...partial });
         },
@@ -582,7 +587,12 @@ export const pieceForTest = internalQuery({
   args: { pieceSlug: v.string() },
   returns: v.union(
     v.null(),
-    v.object({ title: v.string(), imageUrl: v.string(), terms: v.array(termValidator) }),
+    v.object({
+      title: v.string(),
+      imageUrl: v.string(),
+      terms: v.array(termValidator),
+      instructions: instructionsValidator,
+    }),
   ),
   handler: async (ctx, { pieceSlug }) => {
     const piece = await ctx.db
@@ -601,7 +611,8 @@ export const pieceForTest = internalQuery({
         terms.push({ slug, term: name, definition, everydayPhrasing });
       }
     }
-    return { title: piece.title, imageUrl: piece.imageUrl ?? "", terms };
+    const instructions = replyInstructions(piece, await ctx.db.query("pieces").take(100));
+    return { title: piece.title, imageUrl: piece.imageUrl ?? "", terms, instructions };
   },
 });
 
@@ -617,7 +628,12 @@ export const testReply = internalAction({
     totalMs: v.number(),
   }),
   handler: async (ctx, { pieceSlug, text }) => {
-    const piece: { title: string; imageUrl: string; terms: Term[] } | null = await ctx.runQuery(
+    const piece: {
+      title: string;
+      imageUrl: string;
+      terms: Term[];
+      instructions: Instructions;
+    } | null = await ctx.runQuery(
       internal.observations.pieceForTest,
       { pieceSlug },
     );
@@ -629,6 +645,7 @@ export const testReply = internalAction({
       { slug: pieceSlug, title: piece.title, imageUrl: piece.imageUrl, altText: "" },
       text,
       piece.terms,
+      piece.instructions,
       async (partial) => {
         firstWordsMs ??= Date.now() - startedAt;
         partials.push(partial.text);

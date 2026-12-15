@@ -26,6 +26,31 @@ export const setSampleReplies = internalMutation({
   },
 });
 
+// Copies each piece's [User-Response] from the Framer CMS into
+// pieces.sampleResponse, matched by slug. With sampleReply it makes an example
+// for the AI (prompts.ts). Run from the CLI after the CMS changes.
+export const setSampleResponses = internalMutation({
+  args: { items: v.array(v.object({ slug: v.string(), sampleResponse: v.string() })) },
+  returns: v.object({ updated: v.number(), missing: v.array(v.string()) }),
+  handler: async (ctx, { items }) => {
+    let updated = 0;
+    const missing: string[] = [];
+    for (const { slug, sampleResponse } of items) {
+      const piece = await ctx.db
+        .query("pieces")
+        .withIndex("by_slug", (q) => q.eq("slug", slug))
+        .unique();
+      if (!piece) {
+        missing.push(slug);
+        continue;
+      }
+      await ctx.db.patch("pieces", piece._id, { sampleResponse: sampleResponse.trim() || undefined });
+      updated++;
+    }
+    return { updated, missing };
+  },
+});
+
 // Copies each piece's Terms Shown from the Framer CMS into pieces.termSlugs,
 // matched by slug. Bold Terms in a reply come from these. Run from the CLI
 // after the CMS changes.

@@ -18,9 +18,11 @@ export const create = mutation({
     return null;
   },
 });
-import { query } from "./_generated/server";
+import { internalQuery } from "./_generated/server";
 
-export const list = query({
+// Internal: returns names and emails, so it can only be run from the CLI or
+// dashboard, never from a website.
+export const list = internalQuery({
   args: {},
   handler: async (ctx) => {
     return await ctx.db.query("submissions").collect();

@@ -61,7 +61,8 @@
        imageUrl: v.optional(v.string()), // copied from the CMS Image field, for Archive cards
        creator: v.optional(v.string()), // copied from the CMS Creator field
        category: v.optional(v.string()), // copied from the CMS Category field: Spaces, Objects or Graphics
-       sampleReply: v.optional(v.string()), // copied from the CMS [AI-Reply] field; used by saved replies (REPLY_FIXTURE)
+       sampleReply: v.optional(v.string()), // copied from the CMS [AI-Reply] field; used by saved replies (REPLY_FIXTURE) and as guidance for the AI (prompts.ts)
+       sampleResponse: v.optional(v.string()), // copied from the CMS [User-Response] field; paired with sampleReply as an example for the AI
      })
        .index("by_slug", ["slug"])
        .index("by_category", ["category"]),

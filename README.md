@@ -36,8 +36,10 @@ from the Framer project.
    variant, shows what the visitor wrote, and subscribes to the live query
    `observations:replyStatus`.
 5. In the background, `generateReply` calls the **Convex AI Gateway** (model
-   `anthropic/claude-haiku-4.5`) with the image, its title and its Terms. As the
-   model writes, the text so far is saved about every 150 ms, and the live query
+   `anthropic/claude-haiku-4.5`) with the image, its title and its Terms. Each
+   Term is given as what people say (Everyday Phrasing), what they mean
+   (Definition) and the Term itself, with sample responses and replies from the
+   CMS to show the voice (`prompts.ts`). As the model writes, the text so far is saved about every 150 ms, and the live query
    sends each update to the browser.
 6. `withStreamedReply` shows the reply as it arrives, with the Terms it names in
    bold. When it finishes, the Piece's title and the Helpful / Not quite buttons
@@ -107,6 +109,7 @@ project are left out.
 | `schema.ts` | Every table, with a comment on each field |
 | `http.ts` | `POST /observation`, and `POST /contact` for the sign-up form |
 | `observations.ts` | Saves observations, calls the AI Gateway, streams and records replies |
+| `prompts.ts` | The AI's instructions, and how examples are chosen for each Piece |
 | `practice.ts` | Practice sessions, the next Piece, and days of practice |
 | `archive.ts` | The Archive lists and the saved observation page |
 | `feedback.ts` | Saves every Helpful / Not quite tap |

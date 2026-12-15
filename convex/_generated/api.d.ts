@@ -16,6 +16,7 @@ import type * as http from "../http.js";
 import type * as observations from "../observations.js";
 import type * as pieces from "../pieces.js";
 import type * as practice from "../practice.js";
+import type * as prompts from "../prompts.js";
 import type * as replyFixtures from "../replyFixtures.js";
 import type * as seed from "../seed.js";
 import type * as submissions from "../submissions.js";
@@ -35,6 +36,7 @@ declare const fullApi: ApiFromModules<{
   observations: typeof observations;
   pieces: typeof pieces;
   practice: typeof practice;
+  prompts: typeof prompts;
   replyFixtures: typeof replyFixtures;
   seed: typeof seed;
   submissions: typeof submissions;
