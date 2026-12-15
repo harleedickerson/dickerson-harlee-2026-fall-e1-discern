@@ -2,141 +2,181 @@
 
 Discern helps people practice noticing design. A visitor picks a Category,
 looks at one image (a **Piece**) at a time, writes what they notice, and gets a
-short reply from an AI guide that builds on their observation using the design
-**Terms** that Piece shows.
+short reply from an AI guide. The reply streams in as it is written and builds
+on their observation using the design **Terms** that Piece shows.
 
-The site is built in **Framer**; this repository is its **Convex** backend.
+Final project for DGMD E-1, Fall 2026, by Harlee Dickerson.
+
+**Try it:** https://exquisite-food-105214--milestone-4-t1jux1d09.framer.app
+(sign up with any name and email, or choose "Continue as guest")
+
+## What is where
+
+The site is designed and published in **Framer**. Its backend runs on
+**Convex**. This repository holds the Convex code and copies of the code files
+from the Framer project.
 
 | Part | Where |
 |---|---|
-| Website, CMS, design system | Framer project [Harlee D.](https://framer.com/projects/Harlee-D--FBKz9KuSdRLSqGEbwYsq-8G2Rp) |
-| Backend (HTTP endpoints, database, AI call) | `convex/` |
-| CMS copies used by the backend | `data/` |
+| Pages, components, styles and CMS | Framer project (not in this repository) |
+| Framer code overrides and code components | `framer/` (copies; the live versions are in Framer) |
+| Backend: database, AI call, endpoints | `convex/` |
+| CMS copies first imported into the backend | `data/` |
 
-## Site map (Framer)
+## How an observation becomes a reply
+
+1. On `/session/:slug`, the visitor writes 5 to 50 words.
+   `withCaptureObservation` captures the text and counts the words.
+2. **Submit** runs `withSubmitObservation`, which posts the text to
+   `POST /observation` (`convex/http.ts`).
+3. `saveResponse` stores the observation and a `pending` reply in one
+   transaction, so the observation is kept even if the AI call fails. The
+   endpoint answers right away.
+4. `withConversation` switches the **Piece** component to its "AI Response"
+   variant, shows what the visitor wrote, and subscribes to the live query
+   `observations:replyStatus`.
+5. In the background, `generateReply` calls the **Convex AI Gateway** (model
+   `anthropic/claude-haiku-4.5`) with the image, its title and its Terms. As the
+   model writes, the text so far is saved about every 150 ms, and the live query
+   sends each update to the browser.
+6. `withStreamedReply` shows the reply as it arrives, with the Terms it names in
+   bold. When it finishes, the Piece's title and the Helpful / Not quite buttons
+   appear.
+
+The AI is only ever called from Convex, so no API key reaches the browser.
+
+| Reply state | When |
+|---|---|
+| Pending | Waiting for the first words |
+| Confident | The design idea is clearly visible and matches the observation |
+| Less certain | The AI is reading into the image; the reply is worded tentatively |
+| Refused | The text was not a sincere attempt to describe the image |
+| Error | The AI call failed or took longer than 25 seconds |
+
+## Pages
 
 | Path | Page |
 |---|---|
-| `/` | Home |
-| `/signup` | Sign-up |
+| `/` | Home: days of practice and this week's circles |
+| `/signup` | Sign up, or continue as guest |
 | `/categories` | Choose a Category: Spaces, Objects or Graphics |
-| `/session` | A practice session |
-| `/session/:slug` | One Piece (CMS detail page for **Pieces**) |
+| `/session/:slug` | One Piece in a 5-minute practice session |
 | `/complete` | Session complete |
-| `/archive` | Archive |
+| `/archive/category` | Archive: answered Pieces by Category |
+| `/archive/date` | Archive by date |
+| `/archive/terms` | Archive by design Principle |
+| `/archive/piece` | One saved observation and its reply |
 
-## CMS collections (Framer)
+`/archive` forwards to `/archive/category`. `/session` is an earlier version of
+the session screen.
 
-| Collection | Items | Fields |
+## CMS collections
+
+| Collection | Items | Holds |
 |---|---|---|
-| **Pieces** | 30 | Title, Image, Alt Text, Category, Terms Shown (→ Terms), Creator, Credit, Source, plus placeholder User-Response and AI-Reply fields |
-| **Terms** | 40 | Term, Principle, Definition, Everyday Phrasing |
-| **Prompts** | 11 | Prompt, Principle |
+| **Pieces** | 30 | Images with title, creator, credit, Category and Terms Shown |
+| **Terms** | 40 | Design terms with a Principle, definition and everyday phrasing |
+| **Prompts** | 11 | Questions such as "What do you notice first?" |
 
-Pieces and Terms are copied into Convex — see [Keeping the CMS copies current](#keeping-the-cms-copies-current).
+## Framer code (`framer/`)
 
-## Backend (Convex)
+| File | Does |
+|---|---|
+| `ConversationOverrides.tsx` | Captures the observation, sends it, and streams the reply |
+| `SessionOverrides.tsx` | Starts a session, shares its timer across Pieces, runs Next / Finish |
+| `PromptOverrides.tsx` | Picks the prompt for each turn in a session |
+| `DiscernOverrides.tsx` | Signed-in name, title reveal after a reply, Helpful / Not quite |
+| `SignUpFlow.tsx` | Simulated sign-up and "Continue as guest" |
+| `HomeProgress.tsx` | Days of practice and the week circles on Home |
+| `Timer.tsx` | Session countdown |
+| `ArchiveDateOverrides.tsx` | Archive cards: which Pieces show, their order, dates and status |
+| `ArchiveByTerm.tsx` | Archive sections grouped by Principle |
+| `ArchivePieceOverrides.tsx` | The saved observation page |
+| `ArchiveOverrides.tsx` | Archive empty state, and the `/archive` forward |
+| `NavOverrides.tsx` | Keeps the Archive link underlined on every Archive page |
+| `ObservationInputOverrides_1.tsx` | The earlier input, still used on `/session` |
 
-Read `convex/_generated/ai/guidelines.md` before changing Convex code (see
-`CLAUDE.md`).
+These are copies made on December 15, 2026. They import from `framer`, so they
+run inside Framer, not on their own. Code files that are no longer used in the
+project are left out.
 
-### HTTP endpoints — `convex/http.ts`
+## Backend (`convex/`)
 
-Framer calls these from the visitor's browser, so each has an `OPTIONS`
-handler and CORS headers.
+| File | Does |
+|---|---|
+| `schema.ts` | Every table, with a comment on each field |
+| `http.ts` | `POST /observation`, and `POST /contact` for the sign-up form |
+| `observations.ts` | Saves observations, calls the AI Gateway, streams and records replies |
+| `practice.ts` | Practice sessions, the next Piece, and days of practice |
+| `archive.ts` | The Archive lists and the saved observation page |
+| `feedback.ts` | Saves every Helpful / Not quite tap |
+| `auth.ts` | Simulated sign-in |
+| `pieces.ts` | Keeps Convex's copy of Pieces in step with the CMS |
+| `submissions.ts` | Sign-up form entries |
+| `replyFixtures.ts` | Saved sample replies, for testing each state without the AI |
+| `seed.ts`, `archiveTestData.ts` | Test accounts and tools for tidying test data |
 
-| Endpoint | Accepts | Does |
-|---|---|---|
-| `POST /contact` | form data or JSON with `name`, `email` | Saves a row in `submissions`. 400 if either is missing. |
-| `POST /observation` | JSON with `pieceSlug`, `text`, and optionally `pieceTitle`, `altText`, `imageUrl` | Saves the observation, asks the AI, returns `{ saved, status, reply }`. |
+| Table | Holds |
+|---|---|
+| `userResponses` | What a visitor wrote about a Piece |
+| `aiReplies` | The reply to each response: status, text, confidence and cited Terms |
+| `feedback` | One row per Helpful / Not quite tap; earlier taps are kept |
+| `practiceSessions` | Each practice session, and who started it |
+| `sessionPieces` | Pieces a session has shown, so none repeats |
+| `pieces`, `terms` | Copies of the Framer CMS collections |
+| `users`, `sessions`, `userBrowsers` | Accounts and the browsers they are open on |
+| `submissions` | Sign-up form entries |
 
-`/observation` allows 1–300 words server-side; the real 5–50 word limit is
-meant to be enforced by the posting component, `ObservationInput`. That
-component isn't in the Framer project's code files yet.
+## Known limits
 
-### The observation flow — `convex/observations.ts`
+- **Sign-in is simulated.** There are no passwords, so it is not secure and is
+  only meant for this prototype.
+- **Guests see sample progress.** Home shows a guest 2 days of practice, Monday
+  and Tuesday. People who sign up see their own count.
+- **The count on `/complete` is a placeholder.** It is not yet connected to the
+  real days of practice.
+- **The AI can misread an image.** Replies can describe a detail incorrectly,
+  which is one reason for the Less certain state and the Not quite button.
 
-1. `saveResponse` stores the `userResponses` row and a `pending` `aiReplies`
-   row in one transaction, so the observation survives even if the AI call
-   fails. It also looks up the Piece's Terms Shown.
-2. `askGateway` calls the Convex AI Gateway (model `anthropic/claude-haiku-4.5`,
-   25-second timeout) with the Piece's title, alt text, image and Terms.
-3. `finishReply` records the outcome: `replied` (with the Terms the reply
-   named), `refused` (the observation wasn't a sincere attempt), or `error`.
-
-### Tables — `convex/schema.ts`
-
-| Table | Holds | Status |
-|---|---|---|
-| `submissions` | Contact form entries | In use |
-| `userResponses` | What a visitor wrote about a Piece | In use |
-| `aiReplies` | The AI reply to each response, its status and cited Terms | In use |
-| `terms` | Copy of the CMS Terms collection | In use |
-| `pieces` | Copy of the CMS Pieces collection (slug, title, Terms Shown) | In use |
-| `users` | One row per person: name, email, time zone | Defined, not yet written to |
-| `sessions` | One practice sitting in a Category, how it ended | Defined, not yet written to |
-
-`userResponses` will gain `userId` and session links once sign-in and
-sessions are wired up.
-
-### Running it
+## Running the backend
 
 ```
 npm install
 npx convex dev
 ```
 
+The AI replies need a Convex plan that includes the AI Gateway. To check the
+connection:
+
+```
+npx convex run observations:checkGateway
+```
+
+To use saved sample replies instead of the AI:
+
+```
+npx convex env set REPLY_FIXTURE mixed
+```
+
 Deployment details live in `.env.local`, which is not committed.
 
-### Keeping the CMS copies current
-
-`data/terms.jsonl` and `data/pieces.jsonl` don't update on their own. After
-editing Terms or Pieces in Framer, re-export them and run the import commands
-in [`data/README.md`](data/README.md).
-
-## Design system (Framer)
-
-### Rules
+## Design system
 
 1. Any repeated pattern becomes a component.
 2. Layouts use existing components wherever possible, and components are built
-   from smaller components when they repeat something inside.
-3. Styling that is reused — text, color, links — becomes a saved style rather
-   than being set on individual layers.
+   from smaller ones when they repeat something inside.
+3. Styling that is reused (text, color, links) becomes a saved style.
 
-### MW.S palette
+| Color style | Value |
+|---|---|
+| Charcoal | `#2A2825` |
+| Stone | `#6B6E75` |
+| Light Gray | `#DDE2E6` |
+| Pale Blue | `#F2F7FA` |
+| White | `#FFFFFF` |
+| Focus | `#7F8F9C` |
+| Error | `#E0B0A2` |
 
-Sampled pixel-exactly from a monochrome studio-site reference. Shown on the
-**MW.S Palette** design page in Framer.
-
-| Color style | Value | Use |
-|---|---|---|
-| `MW.S/Paper` | `#F7F7F7` | Page background |
-| `MW.S/Ink` | `#000000` | Text, rules, display type |
-| `MW.S/Stone` | `#9B9C96` | Secondary text, labels, links |
-
-No dark-mode values yet. The older `light blue` (`#BBDDFF`) color style is
-separate from this palette.
-
-### Text styles
-
-| Style | Setting | Color |
-|---|---|---|
-| `Body` | Inter 400, 16px, 1.6 line height, −0.02em | `#666` |
-| `MW.S/Card Title` | Inter 600, 20px, −0.6px | MW.S/Ink |
-| `MW.S/Caption` | Inter 400, 14px, −0.28px | MW.S/Stone |
-
-### Components
-
-Canvas components in the project: Nav link, Nav Bar, Nav Bar Home Archive,
-News Card, Loader, ImageCard, Image Detail (candidate), Image Index Card
-(candidate), and Swatch Card.
-
-**Swatch Card** shows one color: a 280px swatch over its name and details.
-Settings: **Name**, **Details** (both text) and **Swatch** (color — pick a
-color style so the card follows it).
-
-## Working with the Framer project from Claude Code
-
-The Framer CLI (`npx @framer/agent@latest`) connects to the project. Its
-edits land on an auto-created branch; rename it in Framer and merge from there.
+Type is set in Inter. The main text styles are Display (40 / 44), Title
+(24 / 30), Section Heading (20 / 26), Heading (18 / 26), Body (16 / 24),
+Caption (13 / 18) and Label (12 / 16).

@@ -1,13 +1,13 @@
 # CMS copies for Convex
 
 `terms.jsonl` and `pieces.jsonl` are copies of the Framer CMS **Terms** and
-**Pieces** collections (exported 2026-10-25). The AI reply uses them to name the
-Terms Shown for each Piece. They do not update on their own: after editing Terms
-or Pieces in Framer, re-export these files and re-import:
+**Pieces** collections, exported 2026-10-25. They were used to fill the Convex
+`terms` and `pieces` tables for the first time.
 
-```
-npx convex import --table terms --replace -y data/terms.jsonl
-npx convex import --table pieces --replace -y data/pieces.jsonl
-```
+**Do not import `pieces.jsonl` with `--replace` now.** It only has each Piece's
+slug, title and Terms. Convex's `pieces` table has since gained the category,
+image, creator and sample reply, and replacing the table would erase them.
 
-`--replace` swaps the whole table, so re-running it never creates duplicates.
+To bring one Piece in line after editing it in Framer, use
+`pieces:updateFromCms`, `pieces:setTermSlugs` or `archive:setPieceDetails`
+(each is described in its file in `convex/`).
