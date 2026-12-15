@@ -1,7 +1,6 @@
 import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { askGateway } from "./observations";
 
 const http = httpRouter();
 
@@ -89,34 +88,18 @@ http.route({
       return json({ saved: false, error: "pieceSlug and 1–300 words of text are required" }, 400);
     }
 
-    const { aiReplyId, terms } = await ctx.runMutation(
+    // Save first, then reply at once. The AI runs separately (generateReply),
+    // and the screen watches observations:replyStatus for the result.
+    const { userResponseId, aiReplyId } = await ctx.runMutation(
       internal.observations.saveResponse,
-      { pieceSlug, text },
+      { pieceSlug, text, clientId: read("clientId") || undefined },
     );
-
-    const result = await askGateway(
-      {
-        slug: pieceSlug,
-        title: read("pieceTitle"),
-        altText: read("altText"),
-        imageUrl: read("imageUrl"),
-      },
-      text,
-      terms,
-    );
-
-    await ctx.runMutation(internal.observations.finishReply, {
+    await ctx.scheduler.runAfter(0, internal.observations.generateReply, {
       aiReplyId,
-      status: result.status,
-      text: result.status === "replied" ? result.text : undefined,
-      citedTermSlugs: result.status === "replied" ? result.citedTermSlugs : undefined,
+      altText: read("altText"),
     });
 
-    return json({
-      saved: true,
-      status: result.status,
-      reply: result.status === "replied" ? result.text : null,
-    });
+    return json({ saved: true, status: "pending", userResponseId });
   }),
 });
 

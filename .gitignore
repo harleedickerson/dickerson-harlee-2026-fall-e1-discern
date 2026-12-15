@@ -3,3 +3,5 @@ node_modules/
 .DS_Store
 # Desktop screenshots used as design references
 Screenshot *.png
+.claude/settings.local.json
+backups/
