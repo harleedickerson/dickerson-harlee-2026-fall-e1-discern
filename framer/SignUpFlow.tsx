@@ -5,7 +5,7 @@
 // Submitting until the page changes. Framer's own form submission (the
 // /contact write to submissions) still starts.
 // Apply withContinueAsGuest to the "Continue as guest" text on /signup: it
-// signs this browser out (auth:signOut) and opens /archive.
+// signs this browser out (auth:signOut) and opens Home (/).
 // Mock authentication only: sign-in is simulated and not secure.
 import type { ComponentType, FormEvent, MouseEvent } from "react"
 import { useRef, useState } from "react"
@@ -113,8 +113,8 @@ export function withSignUpFlow(Component: ComponentType<any>): ComponentType {
 }
 
 // "Continue as guest" on /signup: sign this browser out and keep it signed out
-// (no automatic demo sign-in), then open /archive.
-// If Convex can't be reached, the text's own link (/archive) still runs.
+// (no automatic demo sign-in), then open Home (/).
+// If Convex can't be reached, the text's own link (/) still runs.
 export function withContinueAsGuest(Component: ComponentType<any>): ComponentType {
     return (props) => {
         const busyRef = useRef(false)
@@ -136,7 +136,7 @@ export function withContinueAsGuest(Component: ComponentType<any>): ComponentTyp
                 .catch((error: unknown) => console.error("sign-out failed:", error))
                 .finally(() => {
                     client.close()
-                    window.location.href = "/archive/category"
+                    window.location.href = "/"
                 })
         }
 
