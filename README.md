@@ -179,6 +179,8 @@ page.
 **Chip – Category** (on `/categories`)
 - One per Category (Spaces, Objects, Graphics), each with a short description.
   Tapping starts a session (`practice:startSession`), with no confirm step.
+- A Caption line in Stone under the heading reads "Each session is 5 minutes.",
+  so the length is known before the choice.
 - Edge case: a Category with no Pieces shows "No pieces in [Category] yet."
 
 **Piece** (on `/session/:slug`, a CMS detail page of the Pieces collection)
