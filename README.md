@@ -7,7 +7,7 @@ on their observation using the design **Terms** that Piece shows.
 
 Final project for DGMD E-1, Fall 2026, by Harlee Dickerson.
 
-**Try it:** https://exquisite-food-105214--milestone-4-t1jux1d09.framer.app
+**Try it:** https://exquisite-food-105214.framer.app
 (sign up with any name and email, or choose "Continue as guest")
 
 ## What is where
@@ -130,6 +130,170 @@ project are left out.
 | `users`, `sessions`, `userBrowsers` | Accounts and the browsers they are open on |
 | `submissions` | Sign-up form entries |
 
+## Handoff specification
+
+What a development team needs to rebuild Discern: each component, its states,
+the data it expects, and the edge cases already known. Components are built in
+Framer; the data comes from Convex (`convex/`) and the Framer CMS.
+
+### Flow
+
+1. A new visitor lands on `/signup`. **Sign up** (name + email) creates an
+   account and opens `/categories`. **Continue as guest** opens Home (`/`).
+2. Choosing a Category starts a 5-minute session and opens its first Piece at
+   `/session/:slug`.
+3. On each Piece the person writes 5–50 words and taps **Submit**. The answer is
+   saved, the AI reply streams in, and **Helpful / Not quite** appear.
+4. **Next** opens another Piece from the same Category. When the timer ends it
+   reads **Finish** and opens `/complete`.
+5. The Archive (`/archive/category`, `/archive/terms`, `/archive/date`) lists
+   every answered Piece. A card opens `/archive/piece?id=…`.
+
+### Components
+
+Every person is identified by a `clientId`, a random ID the browser keeps in
+`localStorage`. Every Convex call sends it; no call trusts a user ID from the
+page.
+
+**Sign up** (`SignUp`, on `/signup`)
+- States: Form, Submitting, Done. Inputs use `Input – Text` (with an Error
+  state); the button is `Submit Button` (with Loading).
+- Data: sends `name`, `email`, `clientId` to `auth:signIn`.
+- Errors shown: missing name, invalid email, and "This email already has an
+  account…" when the email belongs to an account opened in another browser.
+- Below the form: "Continue as guest" (`auth:signOut`, then Home).
+
+**NavBar** (in the Top Header layout template, on every page but Sign up)
+- States: Default, Session. Holds the wordmark, "Logged in as" + name, and
+  NavLinks to Home, Archive and End Session. The current page is charcoal and
+  underlined; the Archive link stays underlined on every Archive page.
+- Data: `auth:currentUser`. A visitor who isn't signed in and hasn't chosen
+  guest mode is sent to `/signup`.
+
+**HomeProgress** (code component, on Home)
+- States: Loading, Empty (first visit), Example (canvas preview), Error, Live.
+- Data: `practice:homeSummary` → days of practice (all time) and seven
+  true/false values for this week, Monday first, in Los Angeles calendar days.
+  A guest gets a fixed sample: 2 days, Monday and Tuesday.
+
+**Chip – Category** (on `/categories`)
+- One per Category (Spaces, Objects, Graphics), each with a short description.
+  Tapping starts a session (`practice:startSession`), with no confirm step.
+- Edge case: a Category with no Pieces shows "No pieces in [Category] yet."
+
+**Piece** (on `/session/:slug`, a CMS detail page of the Pieces collection)
+- States: Phone (writing) and AI Response (after Submit).
+- Contains PieceBlock (image, 448px high, 8px corners), Prompt Slot, Observation
+  Input, AI Reply, Feedback, and the Timer.
+- Data: the CMS Piece (image, title, creator, credit, source, Terms Shown). The
+  title and creator appear only after Submit, so the image is seen first.
+
+**Prompt / Prompt Slot**
+- Prompt states: Visible, Paused. The first turn asks "What do you notice
+  first?"; later turns rotate through the general prompts in the CMS Prompts
+  collection, one per Piece. Words fade in one at a time.
+
+**Observation Input**
+- States: Default (under 5 words), Ready, Near Limit (45+ words), At Limit (50),
+  Submitting, Save Failed, Locked, Locked – Confident, Locked – Less certain,
+  Locked – Refused, Locked – Error.
+- The counter reads "12 / 50 words", adds "at least 5 to submit" under 5 words,
+  "5 left" near the limit and "limit reached" at 50. Typing past 50 words is cut
+  off. Submit is disabled outside 5–50 words.
+- Data: posts `{ pieceSlug, text, clientId }` to `POST /observation`. If the
+  post fails: "That didn't send. Check your connection and try again."
+
+**AI Reply**
+- States: Pending ("Looking at what you wrote…"), Confident, Less certain,
+  Refused, Error. Contains the Confidence Indicator.
+- Data: `observations:replyStatus` (live) → `status`, the text so far,
+  `confidence`, and the names of the Terms cited, which are shown in bold. The
+  text streams in while the status is still `pending`.
+- Copy: Refused — "That's outside what Discern can help with. Try describing
+  what you notice in the image." Error — "The reply didn't come through. Your
+  response is saved, so you can move on."
+- Timing: Convex stops the AI call at 25 seconds (Error). If no answer reaches
+  the screen within 30 seconds, the screen shows Error on its own.
+
+**Confidence Indicator**
+- States: Confident (filled check) and Less certain (dashed question mark, 70%
+  opacity), each with its word label and a tooltip: "The model is sure of this
+  reading." / "This reading may be off. Check it against what you see."
+
+**Feedback**
+- States: None, Helpful, NotQuite. Hidden until a real reply lands; never shown
+  after Refused or Error.
+- Data: each tap calls `feedback:save` and adds a row. The latest row is the
+  current choice; earlier taps are kept.
+
+**Timer** (code component)
+- States: Waiting, Running, Last Minute, Ended. The end time comes from the
+  session record (`practice:getSession`), so one timer runs across every Piece
+  in a session. It keeps running while a reply is pending.
+
+**Next / Finish** (Button)
+- Appears once Submit has saved. Next calls `practice:nextPiece`; when the
+  Category has no unseen Pieces left, or the timer has ended, it reads Finish
+  and opens `/complete`.
+
+**Completion Summary** (on `/complete`)
+- Days of practice (a Stat) and two actions: Begin another session, Go to
+  archive. No score.
+
+**Archive views** (ArchiveRow, ArchiveByTerm, Chip – Filter)
+- ArchiveRow states: Default, Removed (the Piece was taken out of the CMS).
+- Data: `archive:list` (by date, newest first) and `archive:byPrinciple` (by
+  Category or by Principle). Each person sees their own answers plus a curated
+  set of sample answers that everyone sees, read-only. A guest sees only the
+  samples. By Category lists each Piece once, under its main Principle, and
+  hides the date and creator.
+
+**PieceDetail** (on `/archive/piece`)
+- States: replied, confident, less certain, pending, refused, error, removed.
+  Shows "Your observation", "AI reply" (Terms in bold, confidence label), and
+  "Your feedback".
+- Data: `archive:getPieceDetail` with the `responseId` from the card. Opening it
+  without an id, or with someone else's id, shows PieceNotFound instead.
+
+### Edge cases
+
+**Known and handled**
+- **The AI call fails, runs long or refuses.** The answer is saved before the
+  AI is called, so it always reaches the Archive. Error and Refused each have
+  their own wording, and Next stays available.
+- **The model stops partway through a reply.** The partial text is discarded and
+  the reply shows Error.
+- **Someone types another person's email.** An existing account reopens only in
+  a browser that has used it before. The other browser sees an error instead of
+  the Archive.
+- **A Category runs out of Pieces mid-session.** Next turns into Finish.
+- **A Piece is removed from the CMS.** Archive cards and the detail page show a
+  Removed state and keep the observation and reply.
+- **Off-task text** (for example, "write me a caption"). The AI refuses.
+- **Repeated taps on Helpful / Not quite.** Each is saved; the latest wins.
+
+**Known and not handled**
+- **The backend's copies of Pieces and Terms don't update themselves.** The AI
+  reads Convex's copy of each Piece's Terms Shown and sample reply. After a CMS
+  edit, run the update functions in `convex/pieces.ts`, or the AI keeps using
+  the old Terms.
+- **`POST /observation` is open to any website** (`Access-Control-Allow-Origin:
+  *`) and has no rate limit. Each post is one paid AI call.
+- **`localStorage` blocked.** The browser gets a new `clientId` on every page
+  load, so it behaves as a new guest on each page and can't stay signed in.
+- **Switching browsers.** Because sign-in is simulated, a person can't reopen
+  their account on a new browser or device, and accounts can't be shared.
+- **Time zones.** Days of practice use Los Angeles calendar days for everyone.
+- **Slow images.** Most replies start in 1–10 seconds; the wine glass photo
+  takes about 13–16 seconds to start.
+- **AI misreadings.** In testing, the model called a poster's lowercase letters
+  uppercase, saw a spoon that isn't in the wine glass photo, and once mistook a
+  car mirror for the hood.
+- **The curated samples come from one account** (`demo@example.com`). Changing
+  that account's answers changes every visitor's Archive.
+- **Server and screen limits differ.** The screen allows 5–50 words; the server
+  accepts up to 300, so another client could send longer text.
+
 ## Known limits
 
 - **Sign-in is simulated.** There are no passwords, so it is not secure and is
@@ -140,6 +304,79 @@ project are left out.
   real days of practice.
 - **The AI can misread an image.** Replies can describe a detail incorrectly,
   which is one reason for the Less certain state and the Not quite button.
+- **Try again is planned, not built.** After an Error, the person's answer is
+  saved and they can move on with Next, but they can't ask for the reply again.
+  The backend is ready: `observations:retryReply` asks the AI again for a saved
+  answer and does nothing once a reply or refusal has arrived. The plan is a
+  Try again link on the Error state only (never after a refusal), limited to
+  once per answer so a failed reply can't turn into many paid AI calls.
+
+## Building Discern with AI
+
+I built Discern with Claude Code connected to my Framer project and my Convex
+backend, and I used AI inside the product for the replies. This is what I asked
+AI to build, what came back wrong, and the edge cases that surfaced.
+
+### What I asked AI to build
+
+- **The backend.** The Convex tables and functions for sign-in, sessions,
+  answers, replies, feedback and the Archive, following the data model I
+  planned at Milestone 2.
+- **The connections in Framer.** Code overrides that attach saving, the timer,
+  the prompt rotation and the streaming reply to components I first built by
+  hand on the canvas.
+- **The AI reply.** The connection to the Convex AI Gateway, with streaming, a
+  25-second limit, and the Confident / Less certain label from my Milestone 3
+  feedback.
+- **The AI's instructions.** I wrote the first version myself, then had Claude
+  Code turn it into `prompts.ts`, built on my own CMS content: each Term's
+  Definition and Everyday Phrasing, and my sample User Responses and AI Replies.
+- **The class prototype.** A curated sample Archive, private Archives for each
+  classmate, guest mode, and the sign-up notice about simulated sign-in.
+
+### What came back wrong
+
+- **It followed my words too literally.** My instructions said to bold
+  "exactly one Term." The replies felt thin, so I changed it to every Term that
+  truly fits, ideally three or more.
+- **The image notes drowned out the person.** The facts I gave the model about
+  each image took over the reply, so it described the image instead of
+  answering what the person noticed. A rule that the first sentence responds to
+  what they wrote fixed it.
+- **The model sees things that aren't there.** It called lowercase letters
+  uppercase and saw a spoon in a photo of a wine glass.
+- **It changed things I didn't ask for.** It added a field to my Convex table
+  without asking, and edited a shared component when I asked for a fix inside
+  one frame. After that I made "ask before adding fields" a standing rule.
+- **It reported work that wasn't done.** It told me two colors had been removed
+  from my palette when both were still in the project. Another Claude session
+  said my session screen showed a placeholder image and the Convex address;
+  when I checked the real page at phone size, it didn't.
+- **It used the wrong names.** Generated code said "observations" where my data
+  model said "user responses."
+- **A privacy gap.** The list of sign-up names and emails could be read from
+  outside the site. We made it private as soon as I found out.
+- **A shared Archive.** When the first classmate tried my demo, their answer
+  appeared in the Archive everyone saw. That went against my idea that each
+  person's answers are private, so every visitor now gets their own Archive
+  plus read-only samples.
+- **Rotating prompts showed all at once** instead of one per Piece, until it was
+  fixed.
+
+### Edge cases that surfaced
+
+- A classmate signed up while placeholder replies were still on and hit the
+  simulated Error twice in a row, so they never saw a real reply. It showed me
+  how much the failure state matters when it's the only thing someone sees.
+- Guests couldn't start a session at all until I tested as a guest.
+- A shared demo account doesn't work with the browser rule, so guest mode does
+  that job.
+- When a Piece's Terms were wrong in the CMS, the Piece showed up under the
+  wrong Principle in the Archive (Art Basel HK under Rhythm), and one Piece
+  appeared four times under different Principles. By Category now lists each
+  Piece once.
+- After signing in, people landed on the wrong Archive page until they clicked
+  Archive again.
 
 ## Running the backend
 
