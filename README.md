@@ -78,7 +78,7 @@ the session screen.
 |---|---|---|
 | **Pieces** | 30 | Images with title, creator, credit, Category and Terms Shown |
 | **Terms** | 40 | Design terms with a Principle, definition and everyday phrasing |
-| **Prompts** | 11 | Questions such as "What do you notice first?" |
+| **Prompts** | 11 | Questions such as "What do you notice first?" Sessions use only the 4 with Principle "General". The other 7 are each tied to one Principle (for example "Where do you notice the sharpest difference?" for Contrast); they are kept from the research phase but not shown, because they hint at the answer |
 
 ## Framer code (`framer/`)
 
@@ -192,7 +192,7 @@ page.
 
 **Prompt / Prompt Slot**
 - Prompt states: Visible, Paused. The first turn asks "What do you notice
-  first?"; later turns rotate through the general prompts in the CMS Prompts
+  first?"; later turns rotate through the 4 General prompts in the CMS Prompts
   collection, one per Piece. Words fade in one at a time.
 
 **Observation Input**
