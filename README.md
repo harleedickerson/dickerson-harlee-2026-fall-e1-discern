@@ -174,7 +174,8 @@ page.
 - States: Loading, Empty (first visit), Example (canvas preview), Error, Live.
 - Data: `practice:homeSummary` → days of practice (all time) and seven
   true/false values for this week, Monday first, in Los Angeles calendar days.
-  A guest gets a fixed sample: 2 days, Monday and Tuesday.
+  A new account starts at 0. A guest gets a fixed sample: 2 days, Monday and
+  Tuesday.
 
 **Chip – Category** (on `/categories`)
 - One per Category (Spaces, Objects, Graphics), each with a short description.
@@ -245,9 +246,9 @@ page.
 **Archive views** (ArchiveRow, ArchiveByTerm, Chip – Filter)
 - ArchiveRow states: Default, Removed (the Piece was taken out of the CMS).
 - Data: `archive:list` (by date, newest first) and `archive:byPrinciple` (by
-  Category or by Principle). Each person sees their own answers plus a curated
-  set of sample answers that everyone sees, read-only. A guest sees only the
-  samples. By Category lists each Piece once, under its main Principle, and
+  Category or by Principle). A signed-in person sees only their own answers,
+  so a new account starts with an empty Archive. A guest (nobody signed in)
+  sees a curated set of sample answers instead, read-only. By Category lists each Piece once, under its main Principle, and
   hides the date and creator.
 
 **PieceDetail** (on `/archive/piece`)
@@ -292,7 +293,7 @@ page.
   uppercase, saw a spoon that isn't in the wine glass photo, and once mistook a
   car mirror for the hood.
 - **The curated samples come from one account** (`demo@example.com`). Changing
-  that account's answers changes every visitor's Archive.
+  that account's answers changes the Archive every guest sees.
 - **Server and screen limits differ.** The screen allows 5–50 words; the server
   accepts up to 300, so another client could send longer text.
 
@@ -360,8 +361,8 @@ AI to build, what came back wrong, and the edge cases that surfaced.
   outside the site. We made it private as soon as I found out.
 - **A shared Archive.** When the first classmate tried my demo, their answer
   appeared in the Archive everyone saw. That went against my idea that each
-  person's answers are private, so every visitor now gets their own Archive
-  plus read-only samples.
+  person's answers are private, so every signed-in visitor now gets their own
+  Archive, and only guests see the read-only samples.
 - **Rotating prompts showed all at once** instead of one per Piece, until it was
   fixed.
 

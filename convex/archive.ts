@@ -103,34 +103,23 @@ async function userIdForClient(ctx: QueryCtx, clientId: string): Promise<Id<"use
   return session ? session.userId : null;
 }
 
-// Curated sample Archive: the demo account's answers appear, read-only, in
-// every Archive alongside the person's own answers, so each classmate sees the
-// curated set plus only what they wrote. The Archive test accounts are left
-// out so their states stay testable.
+// Curated sample Archive: a guest (nobody signed in) sees the demo account's
+// answers, read-only, as a sample of what the Archive holds. A signed-in person
+// sees only what they wrote, so a new account starts with an empty Archive.
 const CURATED_EMAIL = "demo@example.com";
-const NO_SAMPLE_EMAILS = new Set([
-  "archive-test@example.com",
-  "archive-empty@example.com",
-  "test-archive-a@example.com",
-  "test-archive-b@example.com",
-  "test-archive-c@example.com",
-]);
 
 type ArchiveOwners = { viewerId: Id<"users"> | null; curatedId: Id<"users"> | null };
 
-// Whose answers this browser's Archive shows: the signed-in person (if any)
-// and the curated account (unless the person is a test account).
+// Whose answers this browser's Archive shows: the signed-in person, or the
+// curated account when nobody is signed in.
 async function archiveOwners(ctx: QueryCtx, clientId: string): Promise<ArchiveOwners> {
   const viewerId = await userIdForClient(ctx, clientId);
-  if (viewerId) {
-    const viewer = await ctx.db.get(viewerId);
-    if (viewer && NO_SAMPLE_EMAILS.has(viewer.email)) return { viewerId, curatedId: null };
-  }
+  if (viewerId) return { viewerId, curatedId: null };
   const curated = await ctx.db
     .query("users")
     .withIndex("by_email", (q) => q.eq("email", CURATED_EMAIL))
     .unique();
-  return { viewerId, curatedId: curated && curated._id !== viewerId ? curated._id : null };
+  return { viewerId: null, curatedId: curated ? curated._id : null };
 }
 
 // The person's own chosen responses, plus the curated ones for pieces they
@@ -147,9 +136,9 @@ async function chooseArchiveResponses(ctx: QueryCtx, owners: ArchiveOwners) {
   return result;
 }
 
-// The signed-in person's answered pieces plus the curated samples, grouped by Principle. Read-only.
+// The signed-in person's answered pieces (or, for a guest, the curated samples), grouped by Principle. Read-only.
 // A piece goes under each Principle of the terms the AI cited in its reply to
-// that answer. A guest sees only the curated samples. Returns null only when
+// that answer. Returns null only when
 // there is nothing to show (no curated account and nobody signed in).
 export const byPrinciple = query({
   // category: only pieces in this CMS Category (Spaces, Objects or Graphics); all when empty.
